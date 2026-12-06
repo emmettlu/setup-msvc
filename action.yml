@@ -5,6 +5,8 @@ inputs:
   vs-version:
     description: Visual Studio major.minor[.patch], or auto for the newest installed release.
     default: auto
+  PlatformToolset:
+    description: Optional x64 MSVC platform toolset (142, 143, or 145, with or without the v prefix).
   install-path:
     description: Destination for a new Build Tools instance on a cache miss.
     default: '..\vs-install'
@@ -18,5 +20,6 @@ runs:
       shell: cmd
       env:
         INPUT_VS-VERSION: ${{ inputs.vs-version }}
+        INPUT_PLATFORMTOOLSET: ${{ inputs.PlatformToolset }}
         INPUT_INSTALL-PATH: ${{ inputs.install-path }}
       run: bun "%GITHUB_ACTION_PATH%\setup.cjs"
