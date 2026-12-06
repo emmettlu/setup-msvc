@@ -6,9 +6,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - { toolset: '142', min: 1929, max: 1930 }
-          - { toolset: '143', min: 1944, max: 1945 }
-          - { toolset: '145', min: 1950, max: 1960 }
+          - { toolset: 142, min: 1929, max: 1930 }
+          - { toolset: 143, min: 1944, max: 1945 }
+          - { toolset: 145, min: 1950, max: 1960 }
     steps:
       - uses: actions/checkout@v4
       - uses: ./
