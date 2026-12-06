@@ -1,0 +1,30 @@
+name: Verify MSVC
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-2022
+    strategy:
+      matrix:
+        include:
+          - { toolset: 142, min: 1929, max: 1930 }
+          - { toolset: 143, min: 1944, max: 1945 }
+          - { toolset: 145, min: 1950, max: 1960 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+        with:
+          version: ${{ matrix.toolset }}
+          atlmfc: ${{ matrix.toolset == 143 }}
+          spectre: ${{ matrix.toolset == 143 }}
+      - if: matrix.toolset == 143
+        shell: cmd
+        run: |
+          if not exist "%VCToolsInstallDir%atlmfc\include\afxwin.h" exit /b 1
+          if not exist "%VCToolsInstallDir%atlmfc\lib\spectre\x64\atls.lib" exit /b 1
+          if not exist "%VCToolsInstallDir%lib\spectre\x64\libcmt.lib" exit /b 1
+      - shell: cmd
+        run: |
+          if not "%PlatformToolset%"=="v${{ matrix.toolset }}" exit /b 1
+          echo static_assert(_MSC_VER ^>= ${{ matrix.min }} ^&^& _MSC_VER ^< ${{ matrix.max }}); > smoke.cpp
+          echo extern "C" int entry() { return 0; } >> smoke.cpp
+          cl /nologo /std:c++17 /GS- smoke.cpp /link /nodefaultlib /entry:entry /subsystem:console && smoke.exe
