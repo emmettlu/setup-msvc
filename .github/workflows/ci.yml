@@ -10,7 +10,7 @@ jobs:
           - { toolset: 143, min: 1944, max: 1945 }
           - { toolset: 145, min: 1950, max: 1960 }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./
         with:
           PlatformToolset: ${{ matrix.toolset }}
