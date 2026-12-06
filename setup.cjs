@@ -10,8 +10,9 @@ const families = {
   145: { channel: '18/stable', version: /^14\.5\d\.\d+$/ }
 };
 
-function parseToolset(value = '142', legacy) {
+function parseToolset(value, legacy) {
   if (legacy) throw Error('vs-version has been removed. Use version.');
+  if (!value) throw Error('version is required (142, 143, or 145).');
   const id = value.replace(/^v/i, '');
   if (!Object.hasOwn(families, id)) throw Error('version must be 142, 143, or 145.');
   return id;
@@ -27,7 +28,13 @@ async function download(url, sha256) {
   return bytes;
 }
 
-function compilerPackages(packages, family) {
+function enabled(name) {
+  const value = (process.env['INPUT_' + name] || 'false').toLowerCase();
+  if (!['true', 'false'].includes(value)) throw Error(name + ' must be true or false.');
+  return value === 'true';
+}
+
+function compilerPackages(packages, family, options = {}) {
   const find = id => packages.find(p => p.id.toLowerCase() === id.toLowerCase() &&
     (!p.language || p.language.toLowerCase() === 'en-us'));
   const alias = find('Microsoft.VisualCpp.Tools.HostX64.TargetX64');
@@ -35,7 +42,16 @@ function compilerPackages(packages, family) {
   const base = Object.keys(alias?.dependencies || {}).find(id => id.endsWith(suffix));
   if (!base || !family.version.test(find(base)?.version)) throw Error('Unexpected stable compiler package');
   const prefix = base.slice(0, -suffix.length);
-  return [suffix, 'Tools.HostX64.TargetX64.Res.base', 'CRT.Headers.base', 'CRT.x64.Desktop.base'].map(name => {
+  const names = [suffix, 'Tools.HostX64.TargetX64.Res.base', 'CRT.Headers.base', 'CRT.x64.Desktop.base'];
+  const variant = options.spectre ? '.Spectre.base' : '.base';
+  if (options.spectre) names.push('CRT.x64.Desktop.spectre.base');
+  if (options.atlmfc) {
+    names.push('ATL.Headers.base', 'ATL.X64' + variant, 'MFC.Headers.base');
+    for (const library of ['MFC.X64', 'MFC.MBCS.X64']) {
+      names.push(library + variant, library + '.Debug' + variant);
+    }
+  }
+  return names.map(name => {
     const payload = find(prefix + name)?.payloads?.[0];
     if (!payload?.sha256 || !payload.url) throw Error('Missing package: ' + prefix + name);
     return payload;
@@ -53,18 +69,19 @@ function toolsDirectory(root, family) {
   return tools;
 }
 
-async function provision(id, parent) {
+async function provision(id, parent, options = {}) {
   const family = families[id];
   const channel = JSON.parse(await download('https://aka.ms/vs/' + family.channel + '/channel'));
   const manifest = channel.channelItems.find(i => i.id === 'Microsoft.VisualStudio.Manifests.VisualStudio')?.payloads[0];
   if (!/^[a-f0-9]{64}$/i.test(manifest?.sha256)) throw Error('Missing official package catalog');
-  const root = path.join(parent, 'v' + id + '-' + manifest.sha256.slice(0, 16));
+  const features = ['atlmfc', 'spectre'].filter(key => options[key]);
+  const root = path.join(parent, ['v' + id, manifest.sha256.slice(0, 16), ...features].join('-'));
   if (fs.existsSync(root)) return toolsDirectory(root, family);
 
   // The CDN can serve reserialized catalog JSON. Verify the build identity and each binary payload.
   const catalog = JSON.parse(await download(manifest.url));
   if (catalog.info.buildVersion !== channel.info.buildVersion) throw Error('Channel and package catalog disagree');
-  const packages = compilerPackages(catalog.packages, family);
+  const packages = compilerPackages(catalog.packages, family, options);
   fs.mkdirSync(parent, { recursive: true });
   const stage = fs.mkdtempSync(path.join(parent, '.install-'));
   try {
@@ -92,13 +109,21 @@ async function main() {
   const id = parseToolset(process.env.INPUT_VERSION, process.env.LEGACY_VS_VERSION);
   if (process.platform !== 'win32') throw Error('A Windows runner is required');
   const parent = path.resolve(process.env.INPUT_INSTALL_PATH || path.join(process.env.RUNNER_TEMP, 'setup-msvc'));
-  const tools = await provision(id, parent);
+  const options = { atlmfc: enabled('ATLMFC'), spectre: enabled('SPECTRE') };
+  const tools = await provision(id, parent, options);
+  const includes = [path.join(tools, 'include')];
+  const libs = [path.join(tools, 'lib/x64')];
+  if (options.spectre) libs.unshift(path.join(tools, 'lib/spectre/x64'));
+  if (options.atlmfc) {
+    includes.unshift(path.join(tools, 'atlmfc/include'));
+    libs.unshift(path.join(tools, options.spectre ? 'atlmfc/lib/spectre/x64' : 'atlmfc/lib/x64'));
+  }
   const vars = {
     PlatformToolset: 'v' + id,
     VCToolsVersion: path.basename(tools),
     VCToolsInstallDir: tools + path.sep,
-    INCLUDE: [path.join(tools, 'include'), process.env.INCLUDE].filter(Boolean).join(';'),
-    LIB: [path.join(tools, 'lib/x64'), process.env.LIB].filter(Boolean).join(';')
+    INCLUDE: [...includes, process.env.INCLUDE].filter(Boolean).join(';'),
+    LIB: [...libs, process.env.LIB].filter(Boolean).join(';')
   };
   console.log('Activating v' + id + ' from ' + tools);
   for (const [key, value] of Object.entries(vars)) fs.appendFileSync(process.env.GITHUB_ENV, key + '=' + value + '\n');
