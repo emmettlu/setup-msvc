@@ -9,5 +9,22 @@ inputs:
     description: Destination for a new Build Tools instance on a cache miss.
     default: '..\vs-install'
 runs:
-  using: node24
-  main: setup.cjs
+  using: composite
+  steps:
+    - name: Run setup with the latest stable Bun
+      shell: bash
+      env:
+        INPUT_VS-VERSION: ${{ inputs.vs-version }}
+        INPUT_INSTALL-PATH: ${{ inputs.install-path }}
+      run: |
+        set -euo pipefail
+        if [[ -z "${EMMETT_SETUP_BUN_EXE:-}" || ! -f "$EMMETT_SETUP_BUN_EXE" ]]; then
+          tmp=$(mktemp -d "$(cygpath -u "$RUNNER_TEMP")/setup-bun.XXXXXXXX")
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/oven-sh/bun/releases/latest/download/bun-windows-x64.zip \
+            --output "$tmp/bun.zip"
+          unzip -jq "$tmp/bun.zip" '*bun.exe' -d "$tmp"
+          EMMETT_SETUP_BUN_EXE="$tmp/bun.exe"
+          echo "EMMETT_SETUP_BUN_EXE=$EMMETT_SETUP_BUN_EXE" >> "$GITHUB_ENV"
+        fi
+        "$EMMETT_SETUP_BUN_EXE" "$(cygpath -w "$GITHUB_ACTION_PATH/setup.cjs")"
