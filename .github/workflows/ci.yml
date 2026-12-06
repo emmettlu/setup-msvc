@@ -1,0 +1,21 @@
+name: Verify MSVC
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-2022
+    strategy:
+      matrix:
+        version: [auto, '17.13.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          vs-version: ${{ matrix.version }}
+      - shell: cmd
+        env:
+          VS_REQUEST: ${{ matrix.version }}
+        run: |
+          echo #include ^<windows.h^> > smoke.cpp
+          if "%VS_REQUEST%"=="17.13.3" echo static_assert(_MSC_FULL_VER == 194334809); >> smoke.cpp
+          echo int main() { return GetCurrentProcessId() == 0; } >> smoke.cpp
+          cl /nologo smoke.cpp /link kernel32.lib && smoke.exe

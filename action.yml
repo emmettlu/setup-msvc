@@ -1,0 +1,13 @@
+name: Setup MSVC
+description: Activate an x64 MSVC toolchain or install the requested Visual Studio release.
+author: emmett
+inputs:
+  vs-version:
+    description: Visual Studio major.minor[.patch], or auto for the newest installed release.
+    default: auto
+  install-path:
+    description: Destination for a new Build Tools instance on a cache miss.
+    default: '..\vs-install'
+runs:
+  using: node24
+  main: setup.cjs
