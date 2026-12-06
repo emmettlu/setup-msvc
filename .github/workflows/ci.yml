@@ -19,4 +19,4 @@ jobs:
           if not "%PlatformToolset%"=="v${{ matrix.toolset }}" exit /b 1
           echo static_assert(_MSC_VER ^>= ${{ matrix.min }} ^&^& _MSC_VER ^< ${{ matrix.max }}); > smoke.cpp
           echo extern "C" int entry() { return 0; } >> smoke.cpp
-          cl /nologo /GS- smoke.cpp /link /nodefaultlib /entry:entry /subsystem:console && smoke.exe
+          cl /nologo /std:c++17 /GS- smoke.cpp /link /nodefaultlib /entry:entry /subsystem:console && smoke.exe
