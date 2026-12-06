@@ -2,29 +2,21 @@ name: Verify MSVC
 on: [push, pull_request, workflow_dispatch]
 jobs:
   build:
-    runs-on: ${{ matrix.runner }}
+    runs-on: windows-2022
     strategy:
       matrix:
         include:
-          - { runner: windows-2022, version: auto }
-          - { runner: windows-2022, version: '17.13.3' }
-          - { runner: windows-2022, version: auto, toolset: '142', min: 1920, max: 1930 }
-          - { runner: windows-2022, version: auto, toolset: '143', min: 1930, max: 1950 }
-          - { runner: windows-2025-vs2026, version: auto, toolset: '145', min: 1950, max: 1960 }
+          - { toolset: '142', min: 1929, max: 1930 }
+          - { toolset: '143', min: 1944, max: 1945 }
+          - { toolset: '145', min: 1950, max: 1960 }
     steps:
       - uses: actions/checkout@v4
       - uses: ./
         with:
           PlatformToolset: ${{ matrix.toolset }}
-          vs-version: ${{ matrix.version }}
       - shell: cmd
-        env:
-          REQUESTED_TOOLSET: ${{ matrix.toolset }}
-          VS_REQUEST: ${{ matrix.version }}
         run: |
-          echo #include ^<windows.h^> > smoke.cpp
-          if "%VS_REQUEST%"=="17.13.3" echo static_assert(_MSC_FULL_VER == 194334809); >> smoke.cpp
-          if defined REQUESTED_TOOLSET if not "%PlatformToolset%"=="v%REQUESTED_TOOLSET%" exit /b 1
-          if defined REQUESTED_TOOLSET echo static_assert(_MSC_VER ^>= ${{ matrix.min || 0 }} ^&^& _MSC_VER ^< ${{ matrix.max || 9999 }}); >> smoke.cpp
-          echo int main() { return GetCurrentProcessId() == 0; } >> smoke.cpp
-          cl /nologo smoke.cpp /link kernel32.lib && smoke.exe
+          if not "%PlatformToolset%"=="v${{ matrix.toolset }}" exit /b 1
+          echo static_assert(_MSC_VER ^>= ${{ matrix.min }} ^&^& _MSC_VER ^< ${{ matrix.max }}); > smoke.cpp
+          echo extern "C" int entry() { return 0; } >> smoke.cpp
+          cl /nologo /GS- smoke.cpp /link /nodefaultlib /entry:entry /subsystem:console && smoke.exe

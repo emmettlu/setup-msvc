@@ -1,25 +1,22 @@
 name: Setup MSVC
-description: Activate an x64 MSVC toolchain or install the requested Visual Studio release.
+description: Activate the latest stable x64 compiler for an MSVC platform toolset.
 author: emmett
 inputs:
-  vs-version:
-    description: Visual Studio major.minor[.patch], or auto for the newest installed release.
-    default: auto
   PlatformToolset:
-    description: Optional x64 MSVC platform toolset (142, 143, or 145, with or without the v prefix).
+    description: MSVC toolset family (142, 143, or 145, optionally prefixed with v).
+    default: '142'
   install-path:
-    description: Destination for a new Build Tools instance on a cache miss.
-    default: '..\vs-install'
+    description: Optional parent directory for versioned compiler packages.
 runs:
   using: composite
   steps:
     - uses: oven-sh/setup-bun@v2
       with:
         bun-version: latest
-    - name: Run setup
+    - name: Set up MSVC
       shell: cmd
       env:
-        INPUT_VS-VERSION: ${{ inputs.vs-version }}
+        LEGACY_VS_VERSION: ${{ inputs.vs-version }}
         INPUT_PLATFORMTOOLSET: ${{ inputs.PlatformToolset }}
-        INPUT_INSTALL-PATH: ${{ inputs.install-path }}
+        INPUT_INSTALL_PATH: ${{ inputs.install-path }}
       run: bun "%GITHUB_ACTION_PATH%\setup.cjs"
