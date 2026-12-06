@@ -10,9 +10,9 @@ const families = {
 };
 
 function parseToolset(value = '142', legacy) {
-  if (legacy) throw Error('vs-version has been removed. Use PlatformToolset.');
+  if (legacy) throw Error('vs-version has been removed. Use version.');
   const id = value.replace(/^v/i, '');
-  if (!Object.hasOwn(families, id)) throw Error('PlatformToolset must be 142, 143, or 145.');
+  if (!Object.hasOwn(families, id)) throw Error('version must be 142, 143, or 145.');
   return id;
 }
 
@@ -88,7 +88,7 @@ async function provision(id, parent) {
 }
 
 async function main() {
-  const id = parseToolset(process.env.INPUT_PLATFORMTOOLSET, process.env.LEGACY_VS_VERSION);
+  const id = parseToolset(process.env.INPUT_VERSION, process.env.LEGACY_VS_VERSION);
   if (process.platform !== 'win32') throw Error('A Windows runner is required');
   const parent = path.resolve(process.env.INPUT_INSTALL_PATH || path.join(process.env.RUNNER_TEMP, 'setup-msvc'));
   const tools = await provision(id, parent);

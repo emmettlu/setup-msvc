@@ -2,7 +2,7 @@ name: Setup MSVC
 description: Activate the latest stable x64 compiler for an MSVC platform toolset.
 author: emmett
 inputs:
-  PlatformToolset:
+  version:
     description: MSVC toolset family (142, 143, or 145, optionally prefixed with v).
     default: '142'
   install-path:
@@ -17,6 +17,6 @@ runs:
       shell: cmd
       env:
         LEGACY_VS_VERSION: ${{ inputs.vs-version }}
-        INPUT_PLATFORMTOOLSET: ${{ inputs.PlatformToolset }}
+        INPUT_VERSION: ${{ inputs.version }}
         INPUT_INSTALL_PATH: ${{ inputs.install-path }}
       run: bun "%GITHUB_ACTION_PATH%\setup.cjs"
