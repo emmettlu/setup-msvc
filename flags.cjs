@@ -20,7 +20,9 @@ const vswhere = path.join(process.env['ProgramFiles(x86)'], 'Microsoft Visual St
 const vs = execFileSync(vswhere, ['-latest', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath'], {encoding:'utf8'}).trim();
 if (vs) {
   const version = fs.readFileSync(path.join(vs, 'VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt'), 'utf8').trim();
-  install(path.join(root, 'Win32'), 'cl', path.join(vs, 'VC/Tools/MSVC', version, 'bin/Hostx64/x86/cl.exe'));
+  for (const name of ['cl', 'link']) {
+    install(path.join(root, 'Win32'), name, path.join(vs, 'VC/Tools/MSVC', version, 'bin/Hostx64/x86', name + '.exe'));
+  }
 }
 const llvm = path.join(process.env.ProgramFiles, 'LLVM', 'bin');
 for (const name of ['clang', 'clang++']) {

@@ -39,15 +39,17 @@ jobs:
           findstr /c:"D9002" /c:"D9025" smoke.log && exit /b 1
           smoke.exe
       - shell: cmd
-        run: bun tests\driver.cjs
-      - name: Test Release overrides with absolute tool paths
+        run: |
+          cl /nologo /EHsc /std:c++17 tests\capture.cpp /Fe:capture.exe || exit /b 1
+          bun tests\driver.cjs
+      - name: Test compiler and linker overrides
         shell: cmd
         run: |
-          if not "%_CL_%"=="/Os /GF" exit /b 1
-          if not "%_LINK_%"=="/DEBUG:NONE" exit /b 1
-          "%VCToolsInstallDir%bin\Hostx64\x64\cl.exe" /nologo /c /Z7 /GS- /std:c++17 /DMIN_MSC_VER=${{ matrix.min }} /DMAX_MSC_VER=${{ matrix.max }} tests\smoke.cpp || exit /b 1
+          if not "%MSVC_COMPILE_PARA%"=="/Os /GF" exit /b 1
+          if not "%MSVC_LINK_PARA%"=="/DEBUG:NONE" exit /b 1
+          "%FILTERED_TOOLS%\x64\cl.exe" /nologo /c /Z7 /GS- /std:c++17 /DMIN_MSC_VER=${{ matrix.min }} /DMAX_MSC_VER=${{ matrix.max }} tests\smoke.cpp || exit /b 1
           echo /DEBUG:FULL /PDB:release.pdb > link.rsp
-          "%VCToolsInstallDir%bin\Hostx64\x64\link.exe" @link.rsp /out:release.exe /nodefaultlib /entry:entry /subsystem:console smoke.obj || exit /b 1
+          "%FILTERED_TOOLS%\x64\link.exe" @link.rsp /out:release.exe /nodefaultlib /entry:entry /subsystem:console smoke.obj || exit /b 1
           if exist release.pdb exit /b 1
           release.exe
       - uses: ./verify

@@ -108,9 +108,9 @@ async function provision(id, parent, options = {}) {
 // Keep quoted paths intact and flatten YAML block strings before writing GITHUB_ENV.
 function parameters(env) {
   const vars = {};
-  for (const [key, input] of [['_CL_', env.INPUT_COMPILE_PARA], ['_LINK_', env.INPUT_LINK_PARA]]) {
+  for (const [key, input] of [['MSVC_COMPILE_PARA', env.INPUT_COMPILE_PARA], ['MSVC_LINK_PARA', env.INPUT_LINK_PARA]]) {
     const flags = (input || '').replace(/[\r\n]+/g, ' ').trim();
-    if (flags) vars[key] = [env[key], flags].filter(Boolean).join(' ');
+    if (flags) vars[key] = flags;
   }
   return vars;
 }
@@ -136,7 +136,7 @@ async function main() {
     INCLUDE: [...includes, process.env.INCLUDE].filter(Boolean).join(';'),
     LIB: [...libs, process.env.LIB].filter(Boolean).join(';')
   };
-  const filter = /(?:^|\s)[/-]Os(?=\s|$)/.test(vars._CL_ || '');
+  const filter = Boolean(vars.MSVC_COMPILE_PARA || vars.MSVC_LINK_PARA);
   fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter=' + filter + '\n');
   console.log('Activating v' + id + ' from ' + tools);
   for (const [key, value] of Object.entries(vars)) fs.appendFileSync(process.env.GITHUB_ENV, key + '=' + value + '\n');

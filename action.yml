@@ -12,10 +12,10 @@ inputs:
     description: Select Spectre-mitigated x64 libraries for the selected components.
     default: "false"
   compile-para:
-    description: Arguments appended to cl.exe via _CL_. An explicit /Os also replaces numbered optimization presets in wrapped compiler calls.
+    description: Compiler options taking precedence over conflicting upstream flags in wrapped CL calls.
     default: ''
   link-para:
-    description: Arguments appended to link.exe via _LINK_.
+    description: Linker options taking precedence in wrapped LINK and CL calls.
     default: ''
   install-path:
     description: Optional parent directory for versioned compiler packages.
@@ -45,6 +45,7 @@ runs:
         set "_CL_="
         set "CL="
         set "_LINK_="
+        set "LINK="
         cd /d "%RUNNER_TEMP%" || exit /b 1
         cl /nologo /EHsc /MT /std:c++17 "%GITHUB_ACTION_PATH%\driver.cpp" /Fe:flag-driver.exe || exit /b 1
         bun "%GITHUB_ACTION_PATH%\flags.cjs"
