@@ -83,10 +83,14 @@ int wmain() try {
         }
         bool quoted = false;
         for (size_t i = 0; i < args.size(); ++i) {
-            if (args[i] == '"' && (!i || args[i-1] != '\\')) quoted = !quoted;
-            if (quoted || args[i] != '@' || (i && !iswspace(args[i-1]))) continue;
-            size_t j = i+1;
-            bool inQuote = false;
+            // Accept both @"path with spaces" and "@path with spaces".
+            const bool whole = args[i] == '"' && i+1 < args.size() && args[i+1] == '@';
+            if (quoted || (!whole && args[i] != '@') || (i && !iswspace(args[i-1]))) {
+                if (args[i] == '"' && (!i || args[i-1] != '\\')) quoted = !quoted;
+                continue;
+            }
+            size_t j = i + (whole ? 2 : 1);
+            bool inQuote = whole;
             wstring name;
             for (; j < args.size() && (inQuote || !iswspace(args[j])); ++j) {
                 if (args[j] == '"') inQuote = !inQuote;
@@ -96,6 +100,8 @@ int wmain() try {
                 const auto replacement = L"@\"" + rsp.rewrite(name) + L"\"";
                 args.replace(i, j-i, replacement);
                 i += replacement.size()-1;
+            } else {
+                i = j-1;
             }
         }
         // One marker per driver, even when thousands of files are compiled.

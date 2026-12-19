@@ -37,6 +37,8 @@ jobs:
           type smoke.log
           findstr /c:"D9002" /c:"D9025" smoke.log && exit /b 1
           smoke.exe
+      - shell: cmd
+        run: bun tests\driver.cjs
       - uses: ./verify
         with:
           files: smoke.exe
