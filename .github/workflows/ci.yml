@@ -11,6 +11,9 @@ jobs:
           - { toolset: 145, min: 1950, max: 1960 }
     steps:
       - uses: actions/checkout@v7
+      - uses: emmettlu/setup-winsdk@v2
+        with:
+          version: 10.0.19041.0
       - uses: ./
         with:
           version: ${{ matrix.toolset }}

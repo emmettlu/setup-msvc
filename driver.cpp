@@ -73,7 +73,7 @@ int wmain() try {
     const size_t end = args[0] == '"' ? args.find('"', 1) : args.find_first_of(L" \t");
     args = end == wstring::npos ? L"" : args.substr(end + (args[0] == '"'));
     Responses rsp;
-    if (exe.stem() != L"link") {
+    if (_wcsicmp(exe.stem().c_str(), L"link") != 0) {
         filter(args);
         for (const auto key : {L"CL", L"_CL_"}) {
             if (const auto value = _wgetenv(key)) {
