@@ -14,6 +14,7 @@ jobs:
       - uses: ./
         with:
           version: ${{ matrix.toolset }}
+          prefer-size: true
           atlmfc: ${{ matrix.toolset == 143 }}
           spectre: ${{ matrix.toolset == 143 }}
       - if: matrix.toolset == 143
@@ -26,3 +27,13 @@ jobs:
         run: |
           if not "%PlatformToolset%"=="v${{ matrix.toolset }}" exit /b 1
           cl /nologo /std:c++17 /GS- /DMIN_MSC_VER=${{ matrix.min }} /DMAX_MSC_VER=${{ matrix.max }} tests\smoke.cpp /link /nodefaultlib /entry:entry /subsystem:console && smoke.exe
+      - shell: cmd
+        run: |
+          echo /nologo /std:c++17 /O2 /GS- /DMIN_MSC_VER=${{ matrix.min }} /DMAX_MSC_VER=${{ matrix.max }} > flags.rsp
+          cl @flags.rsp /O1 /O3 tests\smoke.cpp /link /nodefaultlib /entry:entry /subsystem:console > smoke.log 2>&1 || (type smoke.log & exit /b 1)
+          type smoke.log
+          findstr /c:"D9002" /c:"D9025" smoke.log && exit /b 1
+          smoke.exe
+      - uses: ./verify
+        with:
+          files: smoke.exe

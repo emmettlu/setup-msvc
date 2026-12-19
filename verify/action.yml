@@ -1,0 +1,29 @@
+name: Verify Windows binaries
+description: Check required PE files, machine types, compiler use and DLL dependencies.
+inputs:
+  files:
+    description: Required x64 files or glob patterns, one per line.
+    required: true
+  x86:
+    description: Required x86 files or glob patterns, one per line.
+    default: ''
+  compiler:
+    description: Compiler driver expected to run, or none for a pure Rust build.
+    default: cl
+  forbidden:
+    description: Additional forbidden DLL names, one per line.
+    default: ''
+  allow-debug:
+    description: Allow MSVC debug runtime imports.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - shell: cmd
+      env:
+        FILES_X64: ${{ inputs.files }}
+        FILES_X86: ${{ inputs.x86 }}
+        COMPILER_DRIVER: ${{ inputs.compiler }}
+        FORBIDDEN_DLLS: ${{ inputs.forbidden }}
+        ALLOW_DEBUG: ${{ inputs.allow-debug }}
+      run: bun "%GITHUB_ACTION_PATH%\verify.cjs"

@@ -11,6 +11,9 @@ inputs:
   spectre:
     description: Select Spectre-mitigated x64 libraries for the selected components.
     default: "false"
+  prefer-size:
+    description: Replace numbered optimization presets with Os in compiler commands.
+    default: "false"
   install-path:
     description: Optional parent directory for versioned compiler packages.
 runs:
@@ -18,7 +21,7 @@ runs:
   steps:
     - uses: oven-sh/setup-bun@v2
       with:
-        bun-version: latest
+        bun-version: 1.5.0
     - name: Set up MSVC
       shell: cmd
       env:
@@ -28,3 +31,13 @@ runs:
         INPUT_SPECTRE: ${{ inputs.spectre }}
         INPUT_INSTALL_PATH: ${{ inputs.install-path }}
       run: bun "%GITHUB_ACTION_PATH%\setup.cjs"
+    - name: Configure compiler drivers
+      if: inputs.prefer-size == 'true'
+      shell: cmd
+      run: |
+        setlocal
+        set "_CL_="
+        set "CL="
+        cd /d "%RUNNER_TEMP%" || exit /b 1
+        cl /nologo /EHsc /MT /std:c++17 "%GITHUB_ACTION_PATH%\driver.cpp" /Fe:flag-driver.exe || exit /b 1
+        bun "%GITHUB_ACTION_PATH%\flags.cjs"
