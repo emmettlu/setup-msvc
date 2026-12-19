@@ -18,6 +18,7 @@ jobs:
         with:
           version: ${{ matrix.toolset }}
           prefer-size: true
+          release: true
           atlmfc: ${{ matrix.toolset == 143 }}
           spectre: ${{ matrix.toolset == 143 }}
       - if: matrix.toolset == 143
@@ -39,6 +40,18 @@ jobs:
           smoke.exe
       - shell: cmd
         run: bun tests\driver.cjs
+      - name: Test Release overrides with absolute tool paths
+        shell: cmd
+        run: |
+          if not "%_CL_%"=="/GF" exit /b 1
+          if not "%_LINK_%"=="/DEBUG:NONE" exit /b 1
+          "%VCToolsInstallDir%bin\Hostx64\x64\cl.exe" /nologo /c /Z7 /GS- /std:c++17 /DMIN_MSC_VER=${{ matrix.min }} /DMAX_MSC_VER=${{ matrix.max }} tests\smoke.cpp || exit /b 1
+          echo /DEBUG:FULL /PDB:release.pdb > link.rsp
+          "%VCToolsInstallDir%bin\Hostx64\x64\link.exe" @link.rsp /out:release.exe /nodefaultlib /entry:entry /subsystem:console smoke.obj || exit /b 1
+          if exist release.pdb exit /b 1
+          release.exe
       - uses: ./verify
         with:
-          files: smoke.exe
+          files: |
+            smoke.exe
+            release.exe

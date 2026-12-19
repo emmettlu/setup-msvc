@@ -14,6 +14,9 @@ inputs:
   prefer-size:
     description: Replace numbered optimization presets with Os in compiler commands.
     default: "false"
+  release:
+    description: Append /GF and /DEBUG:NONE for a Release-only job and reject CodeView records during verification.
+    default: "false"
   install-path:
     description: Optional parent directory for versioned compiler packages.
 runs:
@@ -41,3 +44,7 @@ runs:
         cd /d "%RUNNER_TEMP%" || exit /b 1
         cl /nologo /EHsc /MT /std:c++17 "%GITHUB_ACTION_PATH%\driver.cpp" /Fe:flag-driver.exe || exit /b 1
         bun "%GITHUB_ACTION_PATH%\flags.cjs"
+    - name: Configure Release flags
+      if: inputs.release == 'true'
+      shell: cmd
+      run: bun "%GITHUB_ACTION_PATH%\release.cjs"

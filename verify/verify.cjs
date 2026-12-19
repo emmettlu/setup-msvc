@@ -17,7 +17,11 @@ function verify(pattern, arch) {
     const full = path.resolve(env.GITHUB_WORKSPACE, file);
     const dump = flag => execFileSync('dumpbin.exe', ['/nologo', flag, full], {encoding:'utf8', maxBuffer: 8388608});
     const machine = arch === 'x64' ? /8664 machine \(x64\)/i : /14C machine \(x86\)/i;
-    if (!machine.test(dump('/headers'))) throw Error('Expected ' + arch + ': ' + file);
+    const headers = dump('/headers');
+    // POGO and reproducible-build entries do not carry CodeView symbols.
+    if (env.MSVC_RELEASE_NO_PDB === 'true' && /Format:\s*(?:RSDS|NB10)\b|^\s*[0-9a-f]+\s+cv\s+/im.test(headers))
+      throw Error('Unexpected CodeView record in Release binary: ' + file);
+    if (!machine.test(headers)) throw Error('Expected ' + arch + ': ' + file);
     const deps = lines(dump('/dependents')).filter(s => /^[^\s]+\.dll$/i.test(s));
     console.log(arch, file, deps.join(', '));
     for (const dll of deps) {
