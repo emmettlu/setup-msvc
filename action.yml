@@ -11,12 +11,12 @@ inputs:
   spectre:
     description: Select Spectre-mitigated x64 libraries for the selected components.
     default: "false"
-  prefer-size:
-    description: Replace numbered optimization presets with Os in compiler commands.
-    default: "false"
-  release:
-    description: Append /GF and /DEBUG:NONE for a Release-only job and reject CodeView records during verification.
-    default: "false"
+  compile-para:
+    description: Arguments appended to cl.exe via _CL_. An explicit /Os also replaces numbered optimization presets in wrapped compiler calls.
+    default: ''
+  link-para:
+    description: Arguments appended to link.exe via _LINK_.
+    default: ''
   install-path:
     description: Optional parent directory for versioned compiler packages.
 runs:
@@ -26,25 +26,25 @@ runs:
       with:
         bun-version: 1.5.0
     - name: Set up MSVC
+      id: tools
       shell: cmd
       env:
         LEGACY_VS_VERSION: ${{ inputs.vs-version }}
+        INPUT_COMPILE_PARA: ${{ inputs.compile-para }}
+        INPUT_LINK_PARA: ${{ inputs.link-para }}
         INPUT_VERSION: ${{ inputs.version }}
         INPUT_ATLMFC: ${{ inputs.atlmfc }}
         INPUT_SPECTRE: ${{ inputs.spectre }}
         INPUT_INSTALL_PATH: ${{ inputs.install-path }}
       run: bun "%GITHUB_ACTION_PATH%\setup.cjs"
     - name: Configure compiler drivers
-      if: inputs.prefer-size == 'true'
+      if: steps.tools.outputs.filter == 'true'
       shell: cmd
       run: |
         setlocal
         set "_CL_="
         set "CL="
+        set "_LINK_="
         cd /d "%RUNNER_TEMP%" || exit /b 1
         cl /nologo /EHsc /MT /std:c++17 "%GITHUB_ACTION_PATH%\driver.cpp" /Fe:flag-driver.exe || exit /b 1
         bun "%GITHUB_ACTION_PATH%\flags.cjs"
-    - name: Configure Release flags
-      if: inputs.release == 'true'
-      shell: cmd
-      run: bun "%GITHUB_ACTION_PATH%\release.cjs"

@@ -105,6 +105,16 @@ async function provision(id, parent, options = {}) {
   }
 }
 
+// Keep quoted paths intact and flatten YAML block strings before writing GITHUB_ENV.
+function parameters(env) {
+  const vars = {};
+  for (const [key, input] of [['_CL_', env.INPUT_COMPILE_PARA], ['_LINK_', env.INPUT_LINK_PARA]]) {
+    const flags = (input || '').replace(/[\r\n]+/g, ' ').trim();
+    if (flags) vars[key] = [env[key], flags].filter(Boolean).join(' ');
+  }
+  return vars;
+}
+
 async function main() {
   const id = parseToolset(process.env.INPUT_VERSION, process.env.LEGACY_VS_VERSION);
   if (process.platform !== 'win32') throw Error('A Windows runner is required');
@@ -119,15 +129,18 @@ async function main() {
     libs.unshift(path.join(tools, options.spectre ? 'atlmfc/lib/spectre/x64' : 'atlmfc/lib/x64'));
   }
   const vars = {
+    ...parameters(process.env),
     PlatformToolset: 'v' + id,
     VCToolsVersion: path.basename(tools),
     VCToolsInstallDir: tools + path.sep,
     INCLUDE: [...includes, process.env.INCLUDE].filter(Boolean).join(';'),
     LIB: [...libs, process.env.LIB].filter(Boolean).join(';')
   };
+  const filter = /(?:^|\s)[/-]Os(?=\s|$)/.test(vars._CL_ || '');
+  fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter=' + filter + '\n');
   console.log('Activating v' + id + ' from ' + tools);
   for (const [key, value] of Object.entries(vars)) fs.appendFileSync(process.env.GITHUB_ENV, key + '=' + value + '\n');
   fs.appendFileSync(process.env.GITHUB_PATH, path.join(tools, 'bin/Hostx64/x64') + '\n');
 }
 if (require.main === module) main().catch(e => { console.error(e.message); process.exitCode = 1; });
-module.exports = { parseToolset, compilerPackages, families, provision };
+module.exports = { parameters, parseToolset, compilerPackages, families, provision };

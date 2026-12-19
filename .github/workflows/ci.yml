@@ -17,8 +17,8 @@ jobs:
       - uses: ./
         with:
           version: ${{ matrix.toolset }}
-          prefer-size: true
-          release: true
+          compile-para: /Os /GF
+          link-para: /DEBUG:NONE
           atlmfc: ${{ matrix.toolset == 143 }}
           spectre: ${{ matrix.toolset == 143 }}
       - if: matrix.toolset == 143
@@ -43,7 +43,7 @@ jobs:
       - name: Test Release overrides with absolute tool paths
         shell: cmd
         run: |
-          if not "%_CL_%"=="/GF" exit /b 1
+          if not "%_CL_%"=="/Os /GF" exit /b 1
           if not "%_LINK_%"=="/DEBUG:NONE" exit /b 1
           "%VCToolsInstallDir%bin\Hostx64\x64\cl.exe" /nologo /c /Z7 /GS- /std:c++17 /DMIN_MSC_VER=${{ matrix.min }} /DMAX_MSC_VER=${{ matrix.max }} tests\smoke.cpp || exit /b 1
           echo /DEBUG:FULL /PDB:release.pdb > link.rsp

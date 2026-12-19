@@ -19,8 +19,8 @@ function verify(pattern, arch) {
     const machine = arch === 'x64' ? /8664 machine \(x64\)/i : /14C machine \(x86\)/i;
     const headers = dump('/headers');
     // POGO and reproducible-build entries do not carry CodeView symbols.
-    if (env.MSVC_RELEASE_NO_PDB === 'true' && /Format:\s*(?:RSDS|NB10)\b|^\s*[0-9a-f]+\s+cv\s+/im.test(headers))
-      throw Error('Unexpected CodeView record in Release binary: ' + file);
+    if (/(?:^|\s)[/-]DEBUG:NONE(?=\s|$)/i.test(env._LINK_ || '') && /Format:\s*(?:RSDS|NB10)\b|^\s*[0-9a-f]+\s+cv\s+/im.test(headers))
+      throw Error('Unexpected CodeView record with /DEBUG:NONE: ' + file);
     if (!machine.test(headers)) throw Error('Expected ' + arch + ': ' + file);
     const deps = lines(dump('/dependents')).filter(s => /^[^\s]+\.dll$/i.test(s));
     console.log(arch, file, deps.join(', '));
